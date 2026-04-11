@@ -129,10 +129,11 @@ class TestIngestionPipelineRun:
         writer.get_watermark.return_value = 1699000000
         writer.upsert_pipeline_run.return_value = None
 
-        pipeline = IngestionPipeline(
-            config_path=str(_STRIPE_CONTRACT),
-            snowflake_writer=writer,
-        )
+        with patch("ingestion.pipeline.pipeline.AuthHandlerFactory.create", return_value=MagicMock()):
+            pipeline = IngestionPipeline(
+                config_path=str(_STRIPE_CONTRACT),
+                snowflake_writer=writer,
+            )
 
         records = [
             {"id": "cus_1", "object": "customer", "created": 1700000001, "livemode": True},

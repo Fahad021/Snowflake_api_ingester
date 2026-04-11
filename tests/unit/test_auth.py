@@ -171,14 +171,19 @@ class TestJWTHandler:
 
     def test_refresh_generates_new_token(self):
         handler = JWTHandler(secret_or_private_key="secret")
-        handler.apply({})
-        assert handler._token is not None
-        first_token = handler._token
-        # Force expiry then refresh to guarantee a new token is issued
-        handler._token_expires_at = time.monotonic() - 1
-        handler.refresh()
-        assert handler._token is not None
-        assert handler._token != first_token
+        with patch("ingestion.auth.auth.time") as mock_time:
+            mock_time.monotonic.return_value = 1000.0
+            mock_time.time.return_value = 1700000000
+            handler.apply({})
+            first_token = handler._token
+            assert first_token is not None
+            # Advance clock by 1 second so iat/exp differ → different token
+            mock_time.monotonic.return_value = 2000.0
+            mock_time.time.return_value = 1700001000
+            handler._token_expires_at = 0.0
+            handler.refresh()
+            assert handler._token is not None
+            assert handler._token != first_token
 
     def test_expired_token_is_regenerated(self):
         handler = JWTHandler(secret_or_private_key="secret", expiry_seconds=1)
