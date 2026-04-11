@@ -1,0 +1,79 @@
+endpoint_id: github_repos
+display_name: "GitHub Public Repositories"
+owner_team: data-engineering
+source_system: GitHub
+
+connection:
+  base_url: "https://api.github.com"
+  path: "/orgs/{org}/repos"
+  method: GET
+  timeout_seconds: 30
+
+auth:
+  type: api_key
+  header_name: "Authorization"
+  secret_name: "github/api_token"   # AWS Secrets Manager key
+
+pagination:
+  type: link_header
+
+load:
+  strategy: watermark
+  watermark_column: updated_at
+  watermark_format: iso8601
+
+snowflake:
+  raw_table: "RAW.PUBLIC.GITHUB_REPOS"
+  warehouse: "INGESTION_WH"
+
+sla:
+  schedule_cron: "0 * * * *"   # hourly
+  max_lag_minutes: 90
+  rate_limit_rpm: 60
+
+schema:
+  fields:
+    - name: id
+      type: integer
+      nullable: false
+    - name: name
+      type: string
+      nullable: false
+    - name: full_name
+      type: string
+      nullable: false
+    - name: private
+      type: boolean
+      nullable: false
+    - name: html_url
+      type: string
+      nullable: true
+    - name: description
+      type: string
+      nullable: true
+    - name: fork
+      type: boolean
+      nullable: false
+    - name: created_at
+      type: string
+      nullable: true
+    - name: updated_at
+      type: string
+      nullable: true
+    - name: pushed_at
+      type: string
+      nullable: true
+    - name: stargazers_count
+      type: integer
+      nullable: true
+    - name: language
+      type: string
+      nullable: true
+    - name: default_branch
+      type: string
+      nullable: true
+
+drift:
+  on_new_field: warn
+  on_removed_field: halt
+  on_type_change: halt

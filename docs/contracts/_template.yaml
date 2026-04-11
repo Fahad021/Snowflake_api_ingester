@@ -1,0 +1,85 @@
+# Data Contract Template
+# Copy this file to docs/contracts/<endpoint_name>.yaml and fill in every field.
+# Fields marked (required) must be set. Fields marked (optional) have sensible defaults.
+
+# ── Identity ─────────────────────────────────────────────────────────────────
+endpoint_id: ""          # (required) Unique snake_case identifier, e.g. "github_repos"
+display_name: ""         # (required) Human-readable name
+owner_team: ""           # (required) Team responsible for this endpoint
+source_system: ""        # (required) Name of the upstream system / vendor
+
+# ── Connectivity ─────────────────────────────────────────────────────────────
+connection:
+  base_url: ""           # (required) Base URL, e.g. "https://api.example.com/v2"
+  path: ""               # (required) Endpoint path, e.g. "/repos"
+  method: GET            # (optional) HTTP method; default GET
+  timeout_seconds: 30    # (optional) Per-request timeout
+
+# ── Authentication ────────────────────────────────────────────────────────────
+auth:
+  type: ""               # (required) One of: oauth2, api_key, basic, jwt
+  # oauth2 fields:
+  # token_url: ""
+  # client_id_secret: ""        # Secrets Manager key name
+  # client_secret_secret: ""
+  # scopes: []
+  # api_key fields:
+  # header_name: "X-Api-Key"
+  # secret_name: ""             # Secrets Manager key name
+  # basic fields:
+  # username_secret: ""
+  # password_secret: ""
+  # jwt fields:
+  # algorithm: HS256
+  # secret_name: ""
+
+# ── Pagination ────────────────────────────────────────────────────────────────
+pagination:
+  type: ""               # (required) One of: cursor, offset, link_header, none
+  # cursor fields:
+  # cursor_param: "cursor"
+  # cursor_response_path: "meta.next_cursor"
+  # offset fields:
+  # offset_param: "offset"
+  # limit_param: "limit"
+  # page_size: 100
+
+# ── Load Strategy ─────────────────────────────────────────────────────────────
+load:
+  strategy: ""           # (required) One of: watermark, cdc, full_snapshot
+  # watermark fields:
+  # watermark_column: "updated_at"
+  # watermark_format: "iso8601"  # or "unix_epoch"
+
+# ── Snowflake Target ──────────────────────────────────────────────────────────
+snowflake:
+  raw_table: ""          # (required) e.g. "RAW.PUBLIC.GITHUB_REPOS"
+  warehouse: "INGESTION_WH"
+
+# ── SLA & Rate Limits ─────────────────────────────────────────────────────────
+sla:
+  schedule_cron: ""      # (required) Cron expression, e.g. "0 * * * *" (hourly)
+  max_lag_minutes: 60    # (optional) Alert if data is older than this
+  rate_limit_rpm: null   # (optional) API rate limit in requests-per-minute
+
+# ── Schema Contract ───────────────────────────────────────────────────────────
+# List top-level fields returned by the API. Used for schema drift detection.
+# Remove or add fields as needed. Nested objects can be recorded as type: object.
+schema:
+  fields: []
+  # Example:
+  # - name: id
+  #   type: integer
+  #   nullable: false
+  # - name: name
+  #   type: string
+  #   nullable: false
+  # - name: updated_at
+  #   type: string
+  #   nullable: true
+
+# ── Drift Policy ─────────────────────────────────────────────────────────────
+drift:
+  on_new_field: warn      # (optional) warn | halt
+  on_removed_field: halt  # (optional) warn | halt
+  on_type_change: halt    # (optional) warn | halt
