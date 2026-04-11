@@ -200,17 +200,15 @@ class DeadLetterQueue:
     # ------------------------------------------------------------------
 
     def _write_to_snowflake(self, entry: dict[str, Any]) -> None:
-        import json as _json
-
         writer = self._snowflake_writer
         row = {
             "DLQ_ID": entry["dlq_id"],
             "ENDPOINT_NAME": entry["endpoint_name"],
             "BATCH_ID": entry["batch_id"],
-            "RECORD": _json.dumps(entry["record"], default=str),
+            "RECORD": json.dumps(entry["record"], default=str),
             "ERROR_TYPE": entry["error_type"],
             "ERROR_MESSAGE": entry["error_message"],
-            "CONTEXT": _json.dumps(entry["context"], default=str),
+            "CONTEXT": json.dumps(entry["context"], default=str),
             "CREATED_AT": entry["created_at"],
         }
         cols = ", ".join(row.keys())
@@ -224,8 +222,6 @@ class DeadLetterQueue:
         callback: Callable[[dict[str, Any]], None],
         mark_replayed: bool,
     ) -> tuple[int, int]:
-        import json as _json
-
         writer = self._snowflake_writer
         sql = (
             f"SELECT DLQ_ID, RECORD FROM {self._dlq_table} "
@@ -239,7 +235,7 @@ class DeadLetterQueue:
         failures = 0
         for dlq_id, record_json in rows:
             try:
-                record = _json.loads(record_json)
+                record = json.loads(record_json)
                 callback(record)
                 successes += 1
                 if mark_replayed:

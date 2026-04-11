@@ -296,7 +296,7 @@ class SnowflakeWriter:
     # ------------------------------------------------------------------
 
     def close(self) -> None:
-        if self._conn and not self._conn.is_closed():
+        if self._conn and hasattr(self._conn, "is_closed") and not self._conn.is_closed():
             self._conn.close()
             logger.debug("Snowflake connection closed.")
 

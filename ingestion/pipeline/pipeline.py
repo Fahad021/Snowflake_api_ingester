@@ -167,9 +167,7 @@ class IngestionPipeline:
             "rows_ingested": self._rows_ingested,
             "pages_fetched": self._pages_fetched,
             "status": status,
-            "duration_seconds": round(
-                (datetime.now(timezone.utc) - started_at).total_seconds(), 2
-            ),
+            "duration_seconds": round(duration, 2),
         }
 
     # ------------------------------------------------------------------
