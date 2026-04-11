@@ -1,0 +1,97 @@
+# Data contract for a cursor-paginated endpoint with OAuth2: Stripe Customers
+# Demonstrates cursor-based pagination and OAuth2 authentication.
+
+endpoint:
+  name: stripe_customers
+  description: "Retrieves Stripe customer records — demonstrates cursor pagination + OAuth2"
+  url: "https://api.stripe.com/v1/customers"
+  method: GET
+  version: "v1"
+  owner: "data-team"
+
+auth:
+  type: api_key                  # Stripe uses Bearer token (API key)
+  header: "Authorization"
+  prefix: "Bearer"
+  secret_manager_key: "stripe/secret_key"
+
+pagination:
+  strategy: cursor               # Options: cursor | offset_limit | link_header | none
+  cursor_param: starting_after   # Stripe cursor field
+  cursor_response_path: data[-1].id   # Path in JSON response to extract next cursor
+  has_more_response_path: has_more    # Boolean field indicating more pages
+  per_page_param: limit
+  per_page_default: 100
+  max_pages: null
+
+rate_limits:
+  requests_per_minute: 100
+  burst_limit: 25
+  backoff_strategy: exponential
+  max_retries: 5
+  retry_on_status: [429, 500, 502, 503, 504]
+
+sla:
+  ingestion_frequency_minutes: 360   # Every 6 hours
+  freshness_threshold_minutes: 480
+  alerting_channel: "#data-alerts"
+
+ingestion_strategy:
+  type: incremental
+  watermark_column: created      # Unix timestamp field on Stripe objects
+  dedup_key: id
+
+schema:
+  format: json
+  root_path: data                # Response is {"data": [...], "has_more": bool}
+  fields:
+    - name: id
+      type: string
+      nullable: false
+      description: "Stripe customer ID (cus_...)"
+    - name: object
+      type: string
+      nullable: false
+      description: "Always 'customer'"
+    - name: email
+      type: string
+      nullable: true
+      description: "Customer email address (PII — mask in staging layer)"
+      pii: true
+    - name: name
+      type: string
+      nullable: true
+      description: "Customer full name (PII)"
+      pii: true
+    - name: created
+      type: unix_timestamp
+      nullable: false
+      description: "Unix timestamp of customer creation"
+    - name: currency
+      type: string
+      nullable: true
+      description: "Default currency for the customer"
+    - name: metadata
+      type: object
+      nullable: true
+      description: "Arbitrary key-value metadata set by the application"
+    - name: livemode
+      type: boolean
+      nullable: false
+      description: "True if live mode, false if test mode"
+
+snowflake_target:
+  database: RAW
+  schema: STRIPE
+  table: CUSTOMERS
+  load_method: copy_into
+  stage_name: "@RAW.STRIPE.customers_stage"
+  metadata_columns:
+    - _ingested_at
+    - _source_endpoint
+    - _batch_id
+
+schema_drift:
+  enabled: true
+  action: halt_and_alert         # Options: halt_and_alert | warn_and_continue | ignore
+  notification_channel: "#data-alerts"

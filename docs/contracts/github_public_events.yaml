@@ -1,0 +1,81 @@
+# Data contract for a sample REST endpoint: GitHub Public Events API
+# This serves as the reference template for all endpoint contracts.
+
+endpoint:
+  name: github_public_events
+  description: "Fetches the most recent public GitHub events (used as a template endpoint)"
+  url: "https://api.github.com/events"
+  method: GET
+  version: "v3"
+  owner: "platform-team"
+
+auth:
+  type: api_key                  # Options: api_key | basic | oauth2 | jwt | none
+  header: "Authorization"
+  secret_manager_key: "github/api_token"
+
+pagination:
+  strategy: link_header          # Options: cursor | offset_limit | link_header | none
+  per_page_param: per_page
+  per_page_default: 100
+  max_pages: 10                  # Safety cap; null = unlimited
+
+rate_limits:
+  requests_per_minute: 60
+  burst_limit: 10
+  backoff_strategy: exponential  # Options: exponential | linear | none
+  max_retries: 5
+
+sla:
+  ingestion_frequency_minutes: 60
+  freshness_threshold_minutes: 120
+  alerting_channel: "#data-alerts"
+
+ingestion_strategy:
+  type: full_refresh             # Options: incremental | full_refresh | cdc
+  # watermark_column: updated_at  # Uncomment for incremental strategy
+  dedup_key: id                  # Natural key used for deduplication on full-refresh
+
+schema:
+  format: json
+  root_path: null                # null means response root is the array
+  fields:
+    - name: id
+      type: string
+      nullable: false
+      description: "Unique event identifier"
+    - name: type
+      type: string
+      nullable: false
+      description: "Type of GitHub event (e.g. PushEvent, PullRequestEvent)"
+    - name: actor
+      type: object
+      nullable: false
+      description: "User who triggered the event"
+    - name: repo
+      type: object
+      nullable: false
+      description: "Repository the event occurred in"
+    - name: payload
+      type: object
+      nullable: true
+      description: "Event-specific payload (varies by type)"
+    - name: public
+      type: boolean
+      nullable: false
+      description: "Whether the event is public"
+    - name: created_at
+      type: timestamp
+      nullable: false
+      description: "ISO 8601 timestamp when the event was created"
+
+snowflake_target:
+  database: RAW
+  schema: GITHUB
+  table: PUBLIC_EVENTS
+  load_method: copy_into         # Options: copy_into | insert | merge
+  stage_name: "@RAW.GITHUB.github_events_stage"
+  metadata_columns:
+    - _ingested_at
+    - _source_endpoint
+    - _batch_id

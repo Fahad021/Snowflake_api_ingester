@@ -1,0 +1,68 @@
+# Data contract for a sample paginated REST endpoint: JSONPlaceholder Posts
+# Demonstrates offset/limit pagination and incremental ingestion.
+
+endpoint:
+  name: jsonplaceholder_posts
+  description: "Sample paginated posts endpoint — demonstrates offset/limit pagination"
+  url: "https://jsonplaceholder.typicode.com/posts"
+  method: GET
+  version: "v1"
+  owner: "platform-team"
+
+auth:
+  type: none                     # Public endpoint, no auth required
+
+pagination:
+  strategy: offset_limit         # Options: cursor | offset_limit | link_header | none
+  page_param: _page
+  limit_param: _limit
+  per_page_default: 50
+  max_pages: null                # null = unlimited
+
+rate_limits:
+  requests_per_minute: 120
+  burst_limit: 20
+  backoff_strategy: exponential
+  max_retries: 3
+
+sla:
+  ingestion_frequency_minutes: 30
+  freshness_threshold_minutes: 60
+  alerting_channel: "#data-alerts"
+
+ingestion_strategy:
+  type: incremental              # Options: incremental | full_refresh | cdc
+  watermark_column: id           # Monotonically increasing ID used as watermark
+  dedup_key: id
+
+schema:
+  format: json
+  root_path: null                # Response root is the array
+  fields:
+    - name: id
+      type: integer
+      nullable: false
+      description: "Unique post identifier"
+    - name: userId
+      type: integer
+      nullable: false
+      description: "ID of the user who created the post"
+    - name: title
+      type: string
+      nullable: false
+      description: "Title of the post"
+    - name: body
+      type: string
+      nullable: true
+      description: "Body text of the post"
+
+snowflake_target:
+  database: RAW
+  schema: JSONPLACEHOLDER
+  table: POSTS
+  load_method: copy_into
+  stage_name: "@RAW.JSONPLACEHOLDER.posts_stage"
+  metadata_columns:
+    - _ingested_at
+    - _source_endpoint
+    - _batch_id
