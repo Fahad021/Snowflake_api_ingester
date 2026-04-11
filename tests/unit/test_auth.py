@@ -172,9 +172,13 @@ class TestJWTHandler:
     def test_refresh_generates_new_token(self):
         handler = JWTHandler(secret_or_private_key="secret")
         handler.apply({})
+        assert handler._token is not None
         first_token = handler._token
+        # Force expiry then refresh to guarantee a new token is issued
+        handler._token_expires_at = time.monotonic() - 1
         handler.refresh()
-        assert handler._token != first_token or handler._token == first_token  # idempotent check
+        assert handler._token is not None
+        assert handler._token != first_token
 
     def test_expired_token_is_regenerated(self):
         handler = JWTHandler(secret_or_private_key="secret", expiry_seconds=1)
